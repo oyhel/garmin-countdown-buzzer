@@ -23,6 +23,8 @@ class TimerAlarmView extends WatchUi.View {
 
     function initialize() {
         View.initialize();
+        mSetMinutes = Settings.getLastMinutes();
+        mSetSeconds = Settings.getLastSeconds();
     }
 
     function onLayout(dc as Graphics.Dc) as Void {
@@ -161,10 +163,12 @@ class TimerAlarmView extends WatchUi.View {
             mSetMinutes += delta;
             if (mSetMinutes < 0)  { mSetMinutes = 99; }
             if (mSetMinutes > 99) { mSetMinutes = 0;  }
+            Settings.setLastMinutes(mSetMinutes);
         } else {
             mSetSeconds += delta;
             if (mSetSeconds < 0)  { mSetSeconds = 59; }
             if (mSetSeconds > 59) { mSetSeconds = 0;  }
+            Settings.setLastSeconds(mSetSeconds);
         }
         WatchUi.requestUpdate();
     }

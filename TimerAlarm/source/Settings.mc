@@ -6,8 +6,12 @@ module Settings {
 
     const KEY_FONT_IDX     = "fontIdx";
     const KEY_VIBE_SEC     = "vibeSec";
+    const KEY_LAST_MIN     = "lastMin";
+    const KEY_LAST_SEC     = "lastSec";
     const DEFAULT_FONT_IDX = 2;
     const DEFAULT_VIBE_SEC = 2;
+    const DEFAULT_LAST_MIN = 5;
+    const DEFAULT_LAST_SEC = 0;
 
     function getFontIdx() as Number {
         var v = Application.Storage.getValue(KEY_FONT_IDX);
@@ -54,5 +58,35 @@ module Settings {
 
     function vibeLabel(sec as Number) as String {
         return sec.format("%d") + " s";
+    }
+
+    function getLastMinutes() as Number {
+        var v = Application.Storage.getValue(KEY_LAST_MIN);
+        if (v == null) { return DEFAULT_LAST_MIN; }
+        var n = v as Number;
+        if (n < 0)  { n = 0;  }
+        if (n > 99) { n = 99; }
+        return n;
+    }
+
+    function setLastMinutes(m as Number) as Void {
+        if (m < 0)  { m = 0;  }
+        if (m > 99) { m = 99; }
+        Application.Storage.setValue(KEY_LAST_MIN, m);
+    }
+
+    function getLastSeconds() as Number {
+        var v = Application.Storage.getValue(KEY_LAST_SEC);
+        if (v == null) { return DEFAULT_LAST_SEC; }
+        var n = v as Number;
+        if (n < 0)  { n = 0;  }
+        if (n > 59) { n = 59; }
+        return n;
+    }
+
+    function setLastSeconds(s as Number) as Void {
+        if (s < 0)  { s = 0;  }
+        if (s > 59) { s = 59; }
+        Application.Storage.setValue(KEY_LAST_SEC, s);
     }
 }

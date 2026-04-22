@@ -56,18 +56,22 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function refreshFontLabel() as Void {
         if (mMenu != null) {
-            var item = mMenu.findItemById(:font);
-            if (item != null) {
-                (item as WatchUi.MenuItem).setSubLabel(Settings.fontLabel(Settings.getFontIdx()));
+            var idx = mMenu.findItemById(:font);
+            if (idx >= 0) {
+                var item = mMenu.getItem(idx) as WatchUi.MenuItem;
+                item.setSubLabel(Settings.fontLabel(Settings.getFontIdx()));
+                WatchUi.requestUpdate();
             }
         }
     }
 
     function refreshVibeLabel() as Void {
         if (mMenu != null) {
-            var item = mMenu.findItemById(:vibe);
-            if (item != null) {
-                (item as WatchUi.MenuItem).setSubLabel(Settings.vibeLabel(Settings.getVibeSec()));
+            var idx = mMenu.findItemById(:vibe);
+            if (idx >= 0) {
+                var item = mMenu.getItem(idx) as WatchUi.MenuItem;
+                item.setSubLabel(Settings.vibeLabel(Settings.getVibeSec()));
+                WatchUi.requestUpdate();
             }
         }
     }
