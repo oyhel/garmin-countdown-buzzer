@@ -1,0 +1,6 @@
+devkey/
+builds/
+**/bin/
+*.prg
+*.prg.debug.xml
+.DS_Store
