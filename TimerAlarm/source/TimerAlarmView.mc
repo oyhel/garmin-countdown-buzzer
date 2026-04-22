@@ -9,17 +9,17 @@ class TimerAlarmView extends WatchUi.View {
 
     enum {
         STATE_SETUP,
-        STATE_RUNNING,
-        STATE_DONE
+        STATE_RUNNING
     }
 
-    var mState      as Number = STATE_SETUP;
-    var mSetMinutes as Number = 5;
-    var mSetSeconds as Number = 0;
-    var mEditField  as Number = 0;
-    var mRemaining  as Number = 0;
-    var mLastTick   as Number = 0;
-    var mTimer      as Timer.Timer? = null;
+    var mState            as Number = STATE_SETUP;
+    var mSetMinutes       as Number = 5;
+    var mSetSeconds       as Number = 0;
+    var mEditField        as Number = 0;
+    var mRemaining        as Number = 0;
+    var mLastTick         as Number = 0;
+    var mTimer            as Timer.Timer? = null;
+    var mPrimedForRestart as Boolean = false;
 
     function initialize() {
         View.initialize();
@@ -29,10 +29,10 @@ class TimerAlarmView extends WatchUi.View {
     }
 
     function onShow() as Void {
+        WatchUi.requestUpdate();
     }
 
     function onHide() as Void {
-        _stopTimer();
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -48,8 +48,6 @@ class TimerAlarmView extends WatchUi.View {
             _drawSetup(dc, cx, cy, w, h);
         } else if (mState == STATE_RUNNING) {
             _drawRunning(dc, cx, cy, w, h);
-        } else if (mState == STATE_DONE) {
-            _drawDone(dc, cx, cy, w, h);
         }
     }
 
@@ -64,7 +62,7 @@ class TimerAlarmView extends WatchUi.View {
         var secStr = mSetSeconds.format("%02d");
         var colon  = ":";
 
-        var bigFont = Graphics.FONT_NUMBER_THAI_HOT;
+        var bigFont = Settings.getFont();
         var fontH   = dc.getFontHeight(bigFont);
         var minW    = dc.getTextWidthInPixels(minStr, bigFont);
         var colonW  = dc.getTextWidthInPixels(colon,  bigFont);
@@ -97,7 +95,14 @@ class TimerAlarmView extends WatchUi.View {
             dc.fillRectangle(startX + minW + colonW, underlineY, secW, 3);
         }
 
-        var hint = (mEditField == 0) ? "START: set sec" : "START: begin";
+        var hint;
+        if (mPrimedForRestart) {
+            hint = "START: restart";
+        } else if (mEditField == 0) {
+            hint = "START: set sec";
+        } else {
+            hint = "START: begin";
+        }
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, h - h / 6 - dc.getFontHeight(Graphics.FONT_XTINY),
                     Graphics.FONT_XTINY, hint,
@@ -137,7 +142,7 @@ class TimerAlarmView extends WatchUi.View {
         var ss = secsLeft % 60;
         var timeStr = mm.format("%02d") + ":" + ss.format("%02d");
 
-        var bigFont = Graphics.FONT_NUMBER_THAI_HOT;
+        var bigFont = Settings.getFont();
         var fontH   = dc.getFontHeight(bigFont);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, cy - fontH / 2, bigFont, timeStr,
@@ -149,21 +154,9 @@ class TimerAlarmView extends WatchUi.View {
                     Graphics.TEXT_JUSTIFY_CENTER);
     }
 
-    function _drawDone(dc as Graphics.Dc, cx as Number, cy as Number,
-                        w as Number, h as Number) as Void {
-        dc.setColor(Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy - dc.getFontHeight(Graphics.FONT_LARGE) / 2,
-                    Graphics.FONT_LARGE, "TIME UP!",
-                    Graphics.TEXT_JUSTIFY_CENTER);
-
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h - h / 6 - dc.getFontHeight(Graphics.FONT_XTINY),
-                    Graphics.FONT_XTINY, "Any key: reset",
-                    Graphics.TEXT_JUSTIFY_CENTER);
-    }
-
     function adjustValue(delta as Number) as Void {
         if (mState != STATE_SETUP) { return; }
+        mPrimedForRestart = false;
         if (mEditField == 0) {
             mSetMinutes += delta;
             if (mSetMinutes < 0)  { mSetMinutes = 99; }
@@ -178,6 +171,9 @@ class TimerAlarmView extends WatchUi.View {
 
     function advanceField() as Boolean {
         if (mState != STATE_SETUP) { return false; }
+        if (mPrimedForRestart) {
+            return startTimer();
+        }
         if (mEditField == 0) {
             mEditField = 1;
             WatchUi.requestUpdate();
@@ -188,6 +184,7 @@ class TimerAlarmView extends WatchUi.View {
 
     function backField() as Boolean {
         if (mState != STATE_SETUP) { return false; }
+        mPrimedForRestart = false;
         if (mEditField == 1) {
             mEditField = 0;
             WatchUi.requestUpdate();
@@ -199,6 +196,13 @@ class TimerAlarmView extends WatchUi.View {
     function startTimer() as Boolean {
         var totalMs = (mSetMinutes * 60 + mSetSeconds) * 1000;
         if (totalMs <= 0) { return false; }
+        if (Attention has :vibrate) {
+            var startVibe = [
+                new Attention.VibeProfile(50, 100)
+            ] as Lang.Array<Attention.VibeProfile>;
+            Attention.vibrate(startVibe);
+        }
+        mPrimedForRestart = false;
         mState     = STATE_RUNNING;
         mRemaining = totalMs;
         mLastTick  = System.getTimer();
@@ -210,13 +214,7 @@ class TimerAlarmView extends WatchUi.View {
 
     function cancelTimer() as Void {
         _stopTimer();
-        mState = STATE_SETUP;
-        mEditField = 0;
-        WatchUi.requestUpdate();
-    }
-
-    function reset() as Void {
-        _stopTimer();
+        mPrimedForRestart = false;
         mState = STATE_SETUP;
         mEditField = 0;
         WatchUi.requestUpdate();
@@ -245,12 +243,15 @@ class TimerAlarmView extends WatchUi.View {
 
     function _triggerAlarm() as Void {
         if (Attention has :vibrate) {
+            var ms = Settings.getVibeSec() * 1000;
             var vibeData = [
-                new Attention.VibeProfile(100, 2000)
+                new Attention.VibeProfile(100, ms)
             ] as Lang.Array<Attention.VibeProfile>;
             Attention.vibrate(vibeData);
         }
-        mState = STATE_DONE;
+        mState = STATE_SETUP;
+        mEditField = 0;
+        mPrimedForRestart = true;
         WatchUi.requestUpdate();
     }
 

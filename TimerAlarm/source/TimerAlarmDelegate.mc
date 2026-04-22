@@ -15,10 +15,6 @@ class TimerAlarmDelegate extends WatchUi.BehaviorDelegate {
             mView.adjustValue(1);
             return true;
         }
-        if (mView.getState() == TimerAlarmView.STATE_DONE) {
-            mView.reset();
-            return true;
-        }
         return false;
     }
 
@@ -27,21 +23,12 @@ class TimerAlarmDelegate extends WatchUi.BehaviorDelegate {
             mView.adjustValue(-1);
             return true;
         }
-        if (mView.getState() == TimerAlarmView.STATE_DONE) {
-            mView.reset();
-            return true;
-        }
         return false;
     }
 
     function onSelect() as Boolean {
-        var state = mView.getState();
-        if (state == TimerAlarmView.STATE_SETUP) {
+        if (mView.getState() == TimerAlarmView.STATE_SETUP) {
             return mView.advanceField();
-        }
-        if (state == TimerAlarmView.STATE_DONE) {
-            mView.reset();
-            return true;
         }
         return false;
     }
@@ -57,10 +44,14 @@ class TimerAlarmDelegate extends WatchUi.BehaviorDelegate {
                 return true;
             }
         }
-        if (state == TimerAlarmView.STATE_DONE) {
-            mView.reset();
-            return true;
-        }
         return false;
+    }
+
+    function onMenu() as Boolean {
+        var menu = SettingsMenu.build(mView);
+        var del  = new SettingsMenuDelegate(mView);
+        del.bindMenu(menu);
+        WatchUi.pushView(menu, del, WatchUi.SLIDE_IMMEDIATE);
+        return true;
     }
 }

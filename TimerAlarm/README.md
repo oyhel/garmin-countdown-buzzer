@@ -1,4 +1,4 @@
-# Timer Alarm – Garmin Connect IQ App
+# Garmin Countdown Buzzer – Connect IQ App
 
 A simple countdown timer that fires a **2-second vibration** when time is up.
 
