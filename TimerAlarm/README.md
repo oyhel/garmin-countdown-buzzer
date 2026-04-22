@@ -38,6 +38,26 @@ A simple countdown timer that fires a **2-second vibration** when time is up.
 2. Press **F5** (or "Run → Start Debugging") to launch the simulator.
 3. Select your target device when prompted.
 
+### Generate a Developer Key
+Building (and sideloading) requires a Connect IQ developer key. Each developer
+generates their own — keys are personal, not per-project, and **must never be
+committed to source control**. Treat the `.der` like an SSH private key.
+
+Generate one with OpenSSL (Linux/macOS, or Git Bash / WSL on Windows):
+```bash
+mkdir -p devkey
+openssl genrsa -out devkey/developer_key.pem 4096
+openssl pkcs8 -topk8 -inform PEM -outform DER \
+  -in  devkey/developer_key.pem \
+  -out devkey/developer_key.der \
+  -nocrypt
+```
+The Monkey C compiler consumes the `.der` form. Back the file up somewhere
+private (password manager, encrypted backup); if you lose it, any apps you
+publish to the Connect IQ Store will need a new identity.
+
+The repo's `.gitignore` already excludes `devkey/`.
+
 ### Build with the SDK CLI
 ```bash
 # From the project root directory:
